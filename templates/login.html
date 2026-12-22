@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Login - vuln-app{% endblock %}
+{% block content %}
+
+<h1>Login</h1>
+<p class="subtitle">Endpoint dengan <strong>hardcoded credentials</strong></p>
+
+<div class="notice">
+  💡 Kredensial tertulis di kode (<code>app.py</code>): <code>admin</code> / <code>password123</code>.
+</div>
+
+<form method="post" action="{{ url_for('login') }}">
+  <div style="margin-bottom:.5rem">
+    <input type="text" name="username" placeholder="username">
+  </div>
+  <div style="margin-bottom:1rem">
+    <input type="password" name="password" placeholder="password">
+  </div>
+  <button type="submit">Login</button>
+</form>
+
+{% if message %}
+  {% if success %}
+    <div class="output">✅ {{ message }}</div>
+  {% else %}
+    <div class="output error">❌ {{ message }}</div>
+  {% endif %}
+{% endif %}
+
+{% endblock %}

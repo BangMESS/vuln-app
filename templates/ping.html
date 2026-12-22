@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Ping - vuln-app{% endblock %}
+{% block content %}
+
+<h1>Network Ping</h1>
+<p class="subtitle">Endpoint rentan: <strong>Command Injection</strong></p>
+
+<div class="notice">
+  💡 Input diteruskan langsung ke shell (<code>shell=True</code>). Coba payload:
+  <code>127.0.0.1 &amp;&amp; whoami</code> atau <code>127.0.0.1 &amp; dir</code>
+</div>
+
+<form method="get" action="{{ url_for('ping') }}">
+  <input type="text" name="host" value="{{ host }}" placeholder="host / IP...">
+  <input type="hidden" name="run" value="1">
+  <button type="submit">Ping</button>
+</form>
+
+{% if output %}
+  <div class="output">{{ output }}</div>
+{% endif %}
+
+{% if error %}
+  <div class="output error">❌ {{ error }}</div>
+{% endif %}
+
+{% endblock %}

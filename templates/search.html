@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Search - vuln-app{% endblock %}
+{% block content %}
+
+<h1>Pencarian Pengguna</h1>
+<p class="subtitle">Endpoint rentan: <strong>SQL Injection</strong></p>
+
+<div class="notice">
+  💡 Query disusun dengan f-string tanpa parameterisasi. Coba payload:
+  <code>' OR '1'='1</code> atau <code>' UNION SELECT sql FROM sqlite_master--</code>
+</div>
+
+<form method="get" action="{{ url_for('search') }}">
+  <input type="text" name="q" value="{{ q }}" placeholder="cari username...">
+  <button type="submit">Cari</button>
+</form>
+
+{% if q %}
+  {% if query_success %}
+    <div class="output">✅ Query tereksekusi tanpa error. Hasil:<br>{{ rows }}</div>
+  {% endif %}
+
+  {% if error %}
+    <div class="output error">❌ Terjadi error SQL:<br>{{ error }}</div>
+  {% endif %}
+
+  {% if rows %}
+    <h3>Hasil ditemukan:</h3>
+    <ul>
+      {% for r in rows %}
+        <li>{{ r[0] }}</li>
+      {% endfor %}
+    </ul>
+  {% elif query_success %}
+    <p class="badge-vuln">Tidak ada hasil untuk "{{ q }}".</p>
+  {% endif %}
+{% endif %}
+
+{% endblock %}

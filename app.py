@@ -13,11 +13,10 @@ Kerentanan yang ditanam (sengaja):
   5. Missing security headers -> tidak ada header keamanan di respons
 """
 
-import os
 import sqlite3
 import subprocess
 
-from flask import Flask, request, render_template_string, redirect
+from flask import Flask, redirect, render_template, request, url_for
 
 app = Flask(__name__)
 
@@ -36,93 +35,96 @@ def init_db():
         "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, "
         "username TEXT, password TEXT)"
     )
-    conn.execute("INSERT OR IGNORE INTO users (id, username, password) "
-                 "VALUES (1, 'admin', 'password123')")
+    conn.execute(
+        "INSERT OR IGNORE INTO users (id, username, password) "
+        "VALUES (1, 'admin', 'password123')"
+    )
     conn.commit()
     conn.close()
 
 
-# KERENTANAN 5: endpoint ini tidak menambahkan security headers (CSP, dll.)
 @app.route("/")
 def home():
-    return render_template_string(
-        """
-        <h1>vuln-app</h1>
-        <p>Demo aplikasi rentan untuk belajar DefectDojo.</p>
-        <ul>
-          <li><a href="/search?q=term">Search (SQL Injection)</a></li>
-          <li><a href="/greet?name=John">Greet (XSS)</a></li>
-          <li><a href="/ping?host=localhost">Ping (Command Injection)</a></li>
-          <li><a href="/login">Login (hardcoded)</a></li>
-        </ul>
-        """
-    )
+    return render_template("home.html")
 
 
-# KERENTANAN 1: SQL Injection
-# Query disusun dengan string formatting langsung dari input user.
 @app.route("/search")
 def search():
     q = request.args.get("q", "")
-    conn = sqlite3.connect(DB_NAME)
-    # VULN: f-string tanpa parameterize -> SQL Injection
-    cur = conn.execute(f"SELECT username FROM users WHERE username = '{q}'")
-    rows = cur.fetchall()
-    conn.close()
-    return render_template_string(
-        "<h2>Hasil cari: '{{ q }}'</h2>"
-        "<pre>{{ rows }}</pre>",
+    rows = []
+    query_success = False
+    error = None
+
+    if q:
+        conn = sqlite3.connect(DB_NAME)
+        try:
+            # KERENTANAN 1: SQL Injection
+            # Query disusun dengan f-string langsung dari input user.
+            cur = conn.execute(f"SELECT username FROM users WHERE username = '{q}'")
+            rows = cur.fetchall()
+            query_success = True
+        except sqlite3.Error as exc:
+            error = f"SQL error: {exc}"
+        finally:
+            conn.close()
+
+    return render_template(
+        "search.html",
         q=q,
         rows=rows,
+        query_success=query_success,
+        error=error,
     )
 
 
-# KERENTANAN 2: Reflected XSS
 @app.route("/greet")
 def greet():
     name = request.args.get("name", "")
-    # VULN: input user dirender tanpa escaping -> XSS
-    return render_template_string("<h1>Halo, " + name + "!</h1>")
+    # KERENTANAN 2: Reflected XSS
+    # Input user diteruskan langsung ke template dan dirender tanpa escaping
+    # (menggunakan |safe). Ini membuat payload XSS tereksekusi.
+    return render_template("greet.html", name=name)
 
 
-# KERENTANAN 3: Command Injection
 @app.route("/ping")
 def ping():
     host = request.args.get("host", "localhost")
-    # VULN: masukan user diteruskan langsung ke shell
-    result = subprocess.run(
-        f"ping -n 1 {host}",
-        shell=True,
-        capture_output=True,
-        text=True,
-    )
-    return render_template_string(
-        "<pre>{{ output }}</pre>",
-        output=result.stdout + result.stderr,
-    )
+    output = ""
+    error = None
+
+    if request.args.get("run") is not None:
+        try:
+            # KERENTANAN 3: Command Injection
+            # Input user diteruskan langsung ke shell (shell=True).
+            result = subprocess.run(
+                f"ping -n 1 {host}",
+                shell=True,
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            output = result.stdout + result.stderr
+        except Exception as exc:  # noqa: BLE001 - demo saja
+            error = f"Command error: {exc}"
+
+    return render_template("ping.html", host=host, output=output, error=error)
 
 
-# Login dengan hardcoded credential
-@app.route("/login")
+@app.route("/login", methods=["GET", "POST"])
 def login():
-    return render_template_string(
-        """
-        <form method="post" action="/login">
-          <input name="username" placeholder="username">
-          <input name="password" type="password" placeholder="password">
-          <button>Login</button>
-        </form>
-        """
-    )
+    message = None
+    success = False
 
+    if request.method == "POST":
+        u = request.form.get("username", "")
+        p = request.form.get("password", "")
+        if u == ADMIN_USERNAME and p == ADMIN_PASSWORD:
+            success = True
+            message = "Login berhasil!"
+        else:
+            message = "Login gagal: username atau password salah."
 
-@app.route("/login", methods=["POST"])
-def do_login():
-    u = request.form.get("username")
-    p = request.form.get("password")
-    if u == ADMIN_USERNAME and p == ADMIN_PASSWORD:
-        return redirect("/")
-    return "Login gagal", 401
+    return render_template("login.html", message=message, success=success)
 
 
 if __name__ == "__main__":

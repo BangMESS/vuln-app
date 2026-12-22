@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Beranda - vuln-app{% endblock %}
+{% block content %}
+
+<h1>vuln-app</h1>
+<p class="subtitle">Demo aplikasi yang dengan sengaja rentan — untuk belajar memindai & mengelola temuan di <strong>DefectDojo</strong>.</p>
+
+<div class="notice">
+  ⚠️ Aplikasi ini sengaja mengandung kerentanan. Gunakan hanya untuk pembelajaran. <strong>Jangan dipakai di produksi.</strong>
+</div>
+
+<h2>Kerentanan yang tersedia</h2>
+<div class="grid">
+  <div class="card">
+    <h3>1. SQL Injection <span class="tag critical">Critical</span></h3>
+    <p>Endpoint <code>/search</code> menyusun query SQL langsung dari input tanpa parameterisasi. Coba masukkan <code>' OR '1'='1</code>.</p>
+    <p><a class="btn" href="{{ url_for('search') }}">Coba →</a></p>
+  </div>
+
+  <div class="card">
+    <h3>2. Reflected XSS <span class="tag high">High</span></h3>
+    <p>Endpoint <code>/greet</code> merender input tanpa escaping. Coba masukkan payload <code>&lt;script&gt;alert(1)&lt;/script&gt;</code>.</p>
+    <p><a class="btn" href="{{ url_for('greet') }}">Coba →</a></p>
+  </div>
+
+  <div class="card">
+    <h3>3. Command Injection <span class="tag critical">Critical</span></h3>
+    <p>Endpoint <code>/ping</code> meneruskan input ke shell. Coba masukkan <code>127.0.0.1 &amp;&amp; whoami</code>.</p>
+    <p><a class="btn" href="{{ url_for('ping') }}">Coba →</a></p>
+  </div>
+
+  <div class="card">
+    <h3>4. Hardcoded Credentials <span class="tag high">High</span></h3>
+    <p>Kredensial admin tertulis di kode (<code>app.py</code>). Coba login dengan <code>admin</code> / <code>password123</code>.</p>
+    <p><a class="btn" href="{{ url_for('login') }}">Coba →</a></p>
+  </div>
+
+  <div class="card">
+    <h3>5. Missing Security Headers <span class="tag medium">Medium</span></h3>
+    <p>Semua respons tidak menyertakan header keamanan (CSP, X-Frame-Options, dll). Gunakan ZAP untuk mendeteksi ini.</p>
+    <p><span class="tag info">Otomatis terdeteksi scan</span></p>
+  </div>
+</div>
+
+{% endblock %}
