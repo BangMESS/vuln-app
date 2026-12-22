@@ -3,27 +3,40 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}vuln-app{% endblock %}</title>
+  <title>{% block title %}PhotoShare{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <header class="topbar">
-    <div class="logo">vuln<span>-app</span></div>
+    <div class="logo">Photo<span>Share</span></div>
     <nav>
       <a href="{{ url_for('home') }}">Beranda</a>
-      <a href="{{ url_for('search') }}">Search</a>
-      <a href="{{ url_for('greet') }}">Greet</a>
-      <a href="{{ url_for('ping') }}">Ping</a>
-      <a href="{{ url_for('login') }}">Login</a>
+      <a href="{{ url_for('search') }}">Cari</a>
+      {% if user %}
+        <a href="{{ url_for('upload') }}">Unggah</a>
+        <a href="{{ url_for('user_profile', user_id=user['id']) }}">Profil</a>
+        <a href="{{ url_for('logout') }}">Keluar ({{ user['username'] }})</a>
+      {% else %}
+        <a href="{{ url_for('login') }}">Masuk</a>
+        <a href="{{ url_for('register') }}">Daftar</a>
+      {% endif %}
     </nav>
   </header>
 
   <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
     {% block content %}{% endblock %}
   </main>
 
   <footer>
-    Demo rentan untuk pembelajaran DefectDojo &mdash; JANGAN dipakai di produksi.
+    PhotoShare &mdash; media pembelajaran keamanan &amp; DefectDojo.
   </footer>
 </body>
 </html>

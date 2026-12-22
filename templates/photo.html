@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ photo['title'] }} - PhotoShare{% endblock %}
+{% block content %}
+
+<div class="photo-page">
+  <div>
+    <img class="full" src="{{ url_for('uploaded_file', filename=photo['filename']) }}" alt="{{ photo['title'] }}">
+  </div>
+
+  <div class="photo-side">
+    <h1>{{ photo['title'] }}</h1>
+    <p class="subtitle">
+      oleh <a href="{{ url_for('user_profile', user_id=photo['user_id']) }}">{{ photo['username'] }}</a>
+      · {{ photo['created_at'] }}
+    </p>
+
+    {% if photo['description'] %}
+      <p>{{ photo['description'] }}</p>
+    {% endif %}
+
+    <div class="actions">
+      {% if user %}
+        <form method="post" action="{{ url_for('toggle_like', photo_id=photo['id']) }}">
+          <button type="submit" class="{{ 'ghost' if liked else '' }}">
+            {{ 'Batal suka' if liked else 'Suka' }} ({{ likes }})
+          </button>
+        </form>
+      {% else %}
+        <span class="btn ghost">❤ {{ likes }} suka</span>
+      {% endif %}
+    </div>
+
+    <h2>Komentar ({{ comments|length }})</h2>
+
+    {% if user %}
+      <form method="post" action="{{ url_for('add_comment', photo_id=photo['id']) }}">
+        <div class="form-group">
+          <textarea name="body" placeholder="Tulis komentar..." required></textarea>
+        </div>
+        <button type="submit">Kirim</button>
+      </form>
+    {% else %}
+      <p class="subtitle"><a href="{{ url_for('login') }}">Masuk</a> untuk berkomentar.</p>
+    {% endif %}
+
+    {% if comments %}
+      <ul class="comment-list">
+        {% for c in comments %}
+          <li>
+            <span class="who">{{ c['username'] }}</span>
+            <span class="when">· {{ c['created_at'] }}</span>
+            <div>{{ c['body'] }}</div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="subtitle">Belum ada komentar.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

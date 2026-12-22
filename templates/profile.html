@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ profile['username'] }} - PhotoShare{% endblock %}
+{% block content %}
+
+<div class="profile-head">
+  <div class="avatar">{{ profile['username'][0]|upper }}</div>
+  <div>
+    <h1>{{ profile['username'] }}</h1>
+    {% if profile['bio'] %}
+      <p class="subtitle">{{ profile['bio'] }}</p>
+    {% else %}
+      <p class="subtitle">Belum ada bio.</p>
+    {% endif %}
+    <p class="subtitle">{{ photos|length }} foto</p>
+  </div>
+</div>
+
+{% if photos %}
+  <div class="feed">
+    {% for p in photos %}
+      <div class="photo-card">
+        <a href="{{ url_for('photo_detail', photo_id=p['id']) }}">
+          <img class="thumb" src="{{ url_for('uploaded_file', filename=p['filename']) }}" alt="{{ p['title'] }}">
+        </a>
+        <div class="meta">
+          <div class="title">{{ p['title'] }}</div>
+          <div class="by">{{ p['created_at'] }}</div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty"><p>Belum ada foto.</p></div>
+{% endif %}
+
+{% endblock %}

@@ -7,6 +7,10 @@ env/
 data.db
 *.sqlite3
 
+# Uploads (isi user)
+uploads/*
+!uploads/.gitkeep
+
 # Env
 .env
 .env.*

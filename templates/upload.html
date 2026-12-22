@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Unggah Foto - PhotoShare{% endblock %}
+{% block content %}
+
+<h1>Unggah Foto</h1>
+<p class="subtitle">Bagikan foto baru ke feed.</p>
+
+<div class="card">
+  <form method="post" enctype="multipart/form-data" action="{{ url_for('upload') }}">
+    <div class="form-group">
+      <label>Judul</label>
+      <input type="text" name="title" placeholder="Judul foto" required>
+    </div>
+
+    <div class="form-group">
+      <label>Deskripsi</label>
+      <textarea name="description" placeholder="Ceritakan foto ini (opsional)"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label>Pilih foto</label>
+      <input type="file" name="photo" accept="image/*" required>
+    </div>
+
+    <button type="submit">Unggah</button>
+  </form>
+</div>
+
+{% endblock %}

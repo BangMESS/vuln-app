@@ -1,9 +1,23 @@
-# vuln-app
+# vuln-app — PhotoShare
 
-Aplikasi demo **dengan sengaja rentan** (intentionally vulnerable) untuk
-pembelajaran alat keamanan **DefectDojo** dan pemindaian ZAP/Semgrep.
+Aplikasi web **berbagi foto** (mini-instagram) yang dibangun dengan Flask.
+Dibuat sebagai **media pembelajaran keamanan aplikasi web**: aplikasi ini
+dirancang agar dapat dipindai dengan alat seperti OWASP ZAP dan Semgrep,
+lalu hasilnya diimport ke **DefectDojo** untuk dianalisis.
 
-> ⚠️ **PERINGATAN:** Jangan deploy/dipakai di produksi. Hanya untuk latihan.
+> ⚠️ Aplikasi ini memiliki beberapa bug yang disengaja untuk tujuan belajar.
+> Jangan digunakan di produksi.
+
+## Fitur
+
+- 📷 **Unggah foto** (gambar) dengan judul dan deskripsi.
+- 🏠 **Feed publik** — semua foto bisa dilihat siapa pun tanpa login.
+- 🖼️ **Halaman detail foto** — melihat foto, jumlah suka, dan komentar.
+- 💬 **Komentar** pada setiap foto (perlu login).
+- ❤️ **Suka / batal suka** (perlu login).
+- 👤 **Profil pengguna** — daftar foto milik user.
+- 🔍 **Pencarian pengguna** berdasarkan username.
+- 🔐 **Registrasi & login** sederhana.
 
 ## Cara menjalankan
 
@@ -14,30 +28,18 @@ python app.py
 
 Lalu buka `http://127.0.0.1:8000`.
 
-## UI / UX
+## Cara pakai
 
-Aplikasi ini memakai template + CSS (`static/style.css`) dengan tema gelap
-bertema security. Setiap halaman **menampilkan dengan jelas**:
+1. Buka beranda — semua foto tampil.
+2. Daftar akun baru → login.
+3. Unggah foto → muncul di feed.
+4. Buka detail foto → suka & komentar.
+5. Cari pengguna dari menu "Cari".
 
-- **Card** per kerentanan di beranda, lengkap dengan label tingkat keparahan.
-- **Form** untuk memicu tiap kerentanan (Search, Greet, Ping, Login).
-- **Output** hasil: hijau (`✅`) = normal/sukses, merah (`❌`) = error,
-  sehingga perbedaan "error vs tidak error" langsung terlihat.
-- **Payload contoh** ditampilkan di setiap halaman supaya mudah diuji.
+## Catatan untuk pembelajar
 
-## Kerentanan yang ditanam
-
-| # | Kerentanan | Endpoint | Cara memicu | Tanda error/berhasil |
-|---|---|---|---|---|
-| 1 | SQL Injection | `/search?q=...` | `' OR '1'='1` | error SQL muncul di kotak merah; hasil di kotak hijau |
-| 2 | Reflected XSS | `/greet?name=...` | `<script>alert(1)</script>` | popup muncul = XSS berhasil |
-| 3 | Command Injection | `/ping?host=...&run=1` | `127.0.0.1 && whoami` | output perintah tampil / error merah |
-| 4 | Hardcoded credentials | `app.py` | `admin` / `password123` | login sukses (hijau) / gagal (merah) |
-| 5 | Missing security headers | semua halaman | — | terdeteksi oleh scan ZAP |
-
-## Alur belajar
-
-1. Jalankan aplikasi.
-2. Scan dengan OWASP ZAP atau Semgrep → hasilkan `zap.json` / `semgrep.json`.
-3. Import hasil scan ke DefectDojo (Asset → Engagement → Import).
-4. Pelajari findings yang muncul.
+- Aplikasi ini adalah target yang bagus untuk **ZAP** (scan otomatis) dan
+  **Semgrep** (static analysis).
+- Setelah scan, import hasilnya ke **DefectDojo** untuk melihat, mengelompokkan,
+  dan mengelola temuan.
+- Coba pahami **mengapa** setiap bug bisa terjadi dan bagaimana perbaikannya.
