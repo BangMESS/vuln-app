@@ -12,11 +12,11 @@ on:
       project_name:
         description: 'Nama project SonarQube (kosongkan = sama dengan key)'
         required: false
-        default: 'vuln-app'
+        default: ''
       engagement_id:
-        description: 'ID Engagement DefectDojo tujuan import (kosongkan = 11)'
+        description: 'ID Engagement DefectDojo (kosongkan = otomatis buat engagement baru "SonarQube - <project_name>")'
         required: false
-        default: '11'
+        default: ''
       source_repo:
         description: 'Repo GitHub lain untuk di-scan (owner/nama), kosongkan = repo ini'
         required: false
@@ -28,7 +28,7 @@ jobs:
     env:
       SONAR_PROJECT_KEY: ${{ inputs.project_key || 'vuln-app' }}
       SONAR_PROJECT_NAME: ${{ inputs.project_name || inputs.project_key || 'vuln-app' }}
-      DD_ENGAGEMENT: ${{ inputs.engagement_id || '11' }}
+      DD_ENGAGEMENT: ${{ github.event_name == 'workflow_dispatch' && inputs.engagement_id || (github.event_name != 'workflow_dispatch' && '11') || '' }}
     steps:
       - name: Bersihkan sisa file milik root dari run sebelumnya
         run: |
@@ -87,11 +87,25 @@ jobs:
             -o sonar.json
 
       - name: Import ke DefectDojo
+        env:
+          DD_API_KEY: ${{ secrets.DD_API_KEY }}
+          DD_PRODUCT_ID: '8'
+          PROJECT_NAME: ${{ inputs.project_name || inputs.project_key || 'vuln-app' }}
         run: |
+          ENG="${DD_ENGAGEMENT}"
+          if [ -z "$ENG" ]; then
+            ENG_NAME="SonarQube - ${PROJECT_NAME}"
+            RESP=$(curl -s -X POST "http://192.168.18.206:8080/api/v2/engagements/" \
+              -H "Authorization: Token ${DD_API_KEY}" \
+              -H "Content-Type: application/json" \
+              -d "{\"name\":\"${ENG_NAME}\",\"product\":${DD_PRODUCT_ID},\"target_start\":\"$(date +%F)\",\"target_end\":\"$(date -d '+30 days' +%F)\",\"status\":\"In Progress\",\"engagement_type\":\"CI/CD\"}")
+            ENG=$(echo "$RESP" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
+            echo "Engagement baru dibuat: ${ENG_NAME} (id=${ENG})"
+          fi
           curl -s -X POST "http://192.168.18.206:8080/api/v2/import-scan/" \
-            -H "Authorization: Token ${{ secrets.DD_API_KEY }}" \
+            -H "Authorization: Token ${DD_API_KEY}" \
             -F "scan_type=SonarQube Scan" \
-            -F "engagement=${DD_ENGAGEMENT}" \
+            -F "engagement=${ENG}" \
             -F "file=@sonar.json" \
             -F "active=true" \
             -F "verified=false" \
