@@ -1,21 +1,29 @@
+# Database SQLite (data lokal, jangan diupload)
+*.db
+*.sqlite
+*.sqlite3
+
+# File yang diupload & folder uploads
+uploads/
+
 # Python
 __pycache__/
 *.py[cod]
+*.egg-info/
 .venv/
 venv/
 env/
-data.db
-*.sqlite3
+.cache/
+.pytest_cache/
 
-# Uploads (isi user)
-uploads/*
-!uploads/.gitkeep
-
-# Env
+# Env & rahasia
 .env
-.env.*
+*.env
+*.local
 
-# IDE
+# Editor / OS
+.DS_Store
+Thumbs.db
 .idea/
 .vscode/
-.DS_Store
+*.swp
