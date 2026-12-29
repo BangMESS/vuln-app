@@ -9,6 +9,10 @@ jobs:
   scan:
     runs-on: self-hosted
     steps:
+      - name: Bersihkan sisa scannerwork (milik root)
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/x" alpine:3.20 sh -c "rm -rf /x/.scannerwork" || true
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
@@ -23,7 +27,8 @@ jobs:
             -w /usr/src \
             sonarsource/sonar-scanner-cli:5.0.1 \
             -Dsonar.projectKey=vuln-app \
-            -Dsonar.sources=.
+            -Dsonar.sources=. \
+            -Dsonar.working.directory=/tmp/sonarwork
 
       - name: Ambil hasil scan (JSON)
         run: |
