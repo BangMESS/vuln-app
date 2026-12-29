@@ -72,6 +72,14 @@ jobs:
             $SRC_ARGS \
             -Dsonar.working.directory=/tmp/sonarwork
 
+      - name: Tunggu SonarQube selesai memproses
+        run: |
+          for i in $(seq 1 60); do
+            RESP=$(curl -s -u "${{ secrets.SONAR_TOKEN }}:" "http://192.168.18.206:9000/api/ce/activity?component=${SONAR_PROJECT_KEY}&ps=1")
+            if echo "$RESP" | grep -q '"status":"SUCCESS"' || echo "$RESP" | grep -q '"status":"FAILED"'; then break; fi
+            sleep 3
+          done
+
       - name: Ambil hasil scan (JSON)
         run: |
           curl -s -u "${{ secrets.SONAR_TOKEN }}:" \
