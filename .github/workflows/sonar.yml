@@ -14,7 +14,7 @@ on:
         required: false
         default: ''
       engagement_id:
-        description: 'ID Engagement DefectDojo (kosongkan = otomatis buat engagement baru "SonarQube - <project_name>")'
+        description: 'ID Engagement DefectDojo (kosongkan = pakai/buat otomatis per periode "SonarQube - <project_name> - YYYY-MM")'
         required: false
         default: ''
       source_repo:
@@ -28,7 +28,7 @@ jobs:
     env:
       SONAR_PROJECT_KEY: ${{ inputs.project_key || 'vuln-app' }}
       SONAR_PROJECT_NAME: ${{ inputs.project_name || inputs.project_key || 'vuln-app' }}
-      DD_ENGAGEMENT: ${{ github.event_name == 'workflow_dispatch' && inputs.engagement_id || (github.event_name != 'workflow_dispatch' && '11') || '' }}
+      DD_ENGAGEMENT: ${{ inputs.engagement_id || '' }}
     steps:
       - name: Bersihkan sisa file milik root dari run sebelumnya
         run: |
@@ -92,15 +92,24 @@ jobs:
           DD_PRODUCT_ID: '8'
           PROJECT_NAME: ${{ inputs.project_name || inputs.project_key || 'vuln-app' }}
         run: |
+          PERIOD=$(date +%Y-%m)
           ENG="${DD_ENGAGEMENT}"
           if [ -z "$ENG" ]; then
-            ENG_NAME="SonarQube - ${PROJECT_NAME}"
-            RESP=$(curl -s -X POST "http://192.168.18.206:8080/api/v2/engagements/" \
+            ENG_NAME="SonarQube - ${PROJECT_NAME} - ${PERIOD}"
+            LIST=$(curl -s -G "http://192.168.18.206:8080/api/v2/engagements/" \
               -H "Authorization: Token ${DD_API_KEY}" \
-              -H "Content-Type: application/json" \
-              -d "{\"name\":\"${ENG_NAME}\",\"product\":${DD_PRODUCT_ID},\"target_start\":\"$(date +%F)\",\"target_end\":\"$(date -d '+30 days' +%F)\",\"status\":\"In Progress\",\"engagement_type\":\"CI/CD\"}")
-            ENG=$(echo "$RESP" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
-            echo "Engagement baru dibuat: ${ENG_NAME} (id=${ENG})"
+              --data-urlencode "name=${ENG_NAME}")
+            ENG=$(echo "$LIST" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
+            if [ -n "$ENG" ]; then
+              echo "Pakai engagement existing: ${ENG_NAME} (id=${ENG})"
+            else
+              RESP=$(curl -s -X POST "http://192.168.18.206:8080/api/v2/engagements/" \
+                -H "Authorization: Token ${DD_API_KEY}" \
+                -H "Content-Type: application/json" \
+                -d "{\"name\":\"${ENG_NAME}\",\"product\":${DD_PRODUCT_ID},\"target_start\":\"$(date +%F)\",\"target_end\":\"$(date -d '+30 days' +%F)\",\"status\":\"In Progress\",\"engagement_type\":\"CI/CD\"}")
+              ENG=$(echo "$RESP" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
+              echo "Engagement baru dibuat (periode baru): ${ENG_NAME} (id=${ENG})"
+            fi
           fi
           curl -s -X POST "http://192.168.18.206:8080/api/v2/import-scan/" \
             -H "Authorization: Token ${DD_API_KEY}" \
