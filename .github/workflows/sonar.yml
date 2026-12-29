@@ -32,7 +32,8 @@ jobs:
             -w /usr/src \
             sonarsource/sonar-scanner-cli:5.0.1 \
             -Dsonar.projectKey=vuln-app \
-            -Dsonar.sources=. \
+            -Dsonar.sources=app.py \
+            -Dsonar.tests=tests \
             -Dsonar.python.version=3.12 \
             -Dsonar.python.coverage.reportPaths=coverage.xml \
             -Dsonar.working.directory=/tmp/sonarwork
