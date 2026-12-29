@@ -308,6 +308,23 @@ def logout():
     return redirect(url_for("home"))
 
 
+@app.route("/profile/edit", methods=["GET", "POST"])
+@login_required
+def edit_profile():
+    me = current_user()
+    if request.method == "POST":
+        bio = request.form.get("bio", "").strip()
+        new_password = request.form.get("password", "")
+        db = get_db()
+        db.execute("UPDATE users SET bio = ? WHERE id = ?", (bio, me["id"]))
+        if new_password:
+            db.execute("UPDATE users SET password = ? WHERE id = ?", (new_password, me["id"]))
+        db.commit()
+        flash("Profil berhasil diperbarui.", "success")
+        return redirect(url_for("user_profile", user_id=me["id"]))
+    return render_template("edit_profile.html", user=me, profile=me)
+
+
 @app.route("/search")
 def search():
     query = request.args.get("q", "")
