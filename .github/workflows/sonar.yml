@@ -4,10 +4,27 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      project_key:
+        description: 'Project key SonarQube (kosongkan = vuln-app)'
+        required: false
+        default: 'vuln-app'
+      project_name:
+        description: 'Nama project SonarQube (kosongkan = sama dengan key)'
+        required: false
+        default: 'vuln-app'
+      engagement_id:
+        description: 'ID Engagement DefectDojo tujuan import (kosongkan = 11)'
+        required: false
+        default: '11'
 
 jobs:
   scan:
     runs-on: self-hosted
+    env:
+      SONAR_PROJECT_KEY: ${{ inputs.project_key || 'vuln-app' }}
+      SONAR_PROJECT_NAME: ${{ inputs.project_name || inputs.project_key || 'vuln-app' }}
+      DD_ENGAGEMENT: ${{ inputs.engagement_id || '11' }}
     steps:
       - name: Bersihkan sisa file milik root dari run sebelumnya
         run: |
@@ -33,7 +50,8 @@ jobs:
             -v "${{ github.workspace }}:/usr/src" \
             -w /usr/src \
             sonarsource/sonar-scanner-cli:5.0.1 \
-            -Dsonar.projectKey=vuln-app \
+            -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
+            -Dsonar.projectName="$SONAR_PROJECT_NAME" \
             -Dsonar.sources=app.py \
             -Dsonar.tests=tests \
             -Dsonar.python.version=3.12 \
@@ -43,7 +61,7 @@ jobs:
       - name: Ambil hasil scan (JSON)
         run: |
           curl -s -u "${{ secrets.SONAR_TOKEN }}:" \
-            "http://192.168.18.206:9000/api/issues/search?componentKeys=vuln-app&ps=500&p=1" \
+            "http://192.168.18.206:9000/api/issues/search?componentKeys=${SONAR_PROJECT_KEY}&ps=500&p=1" \
             -o sonar.json
 
       - name: Import ke DefectDojo
@@ -51,7 +69,7 @@ jobs:
           curl -s -X POST "http://192.168.18.206:8080/api/v2/import-scan/" \
             -H "Authorization: Token ${{ secrets.DD_API_KEY }}" \
             -F "scan_type=SonarQube Scan" \
-            -F "engagement=${{ secrets.DD_ENGAGEMENT_ID }}" \
+            -F "engagement=${DD_ENGAGEMENT}" \
             -F "file=@sonar.json" \
             -F "active=true" \
             -F "verified=false" \
