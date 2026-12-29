@@ -21,6 +21,12 @@ env/
 *.env
 *.local
 
+# Testing & scanner output
+.coverage
+coverage.xml
+.scannerwork/
+sonar.json
+
 # Editor / OS
 .DS_Store
 Thumbs.db
