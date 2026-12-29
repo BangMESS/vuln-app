@@ -17,6 +17,10 @@ on:
         description: 'ID Engagement DefectDojo tujuan import (kosongkan = 11)'
         required: false
         default: '11'
+      source_repo:
+        description: 'Repo GitHub lain untuk di-scan (owner/nama), kosongkan = repo ini'
+        required: false
+        default: ''
 
 jobs:
   scan:
@@ -31,11 +35,19 @@ jobs:
           docker run --rm -v "${{ github.workspace }}:/x" alpine:3.20 sh -c "rm -rf /x/.scannerwork /x/.pytest_cache /x/.coverage /x/coverage.xml /x/sonar.json; find /x -name '__pycache__' -type d -prune -exec rm -rf {} + ; chown -R 1000:1000 /x" || true
 
       - name: Checkout
+        if: ${{ inputs.source_repo == '' }}
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
+      - name: Clone repo lain (publik)
+        if: ${{ inputs.source_repo != '' }}
+        run: |
+          find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+          git clone --depth 1 "https://github.com/${{ inputs.source_repo }}.git" .
+
       - name: Unit Test + Coverage
+        if: ${{ inputs.source_repo == '' }}
         run: |
           docker run --rm --user 1000:1000 \
             -e HOME=/tmp/cihome -e PYTHONDONTWRITEBYTECODE=1 \
@@ -44,6 +56,11 @@ jobs:
 
       - name: SonarQube Scan
         run: |
+          if [ "${{ inputs.source_repo }}" != "" ]; then
+            SRC_ARGS="-Dsonar.sources=."
+          else
+            SRC_ARGS="-Dsonar.sources=app.py -Dsonar.tests=tests -Dsonar.python.version=3.12 -Dsonar.python.coverage.reportPaths=coverage.xml"
+          fi
           docker run --rm \
             -e SONAR_HOST_URL="http://192.168.18.206:9000" \
             -e SONAR_LOGIN="${{ secrets.SONAR_TOKEN }}" \
@@ -52,10 +69,7 @@ jobs:
             sonarsource/sonar-scanner-cli:5.0.1 \
             -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
             -Dsonar.projectName="$SONAR_PROJECT_NAME" \
-            -Dsonar.sources=app.py \
-            -Dsonar.tests=tests \
-            -Dsonar.python.version=3.12 \
-            -Dsonar.python.coverage.reportPaths=coverage.xml \
+            $SRC_ARGS \
             -Dsonar.working.directory=/tmp/sonarwork
 
       - name: Ambil hasil scan (JSON)
